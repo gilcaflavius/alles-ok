@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alles okay?</title>
+
+  <style>
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      min-height:100svh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:#fff3f8;
+      padding:
+        calc(16px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(16px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      text-align:center;
+    }
+
+    .card{
+      width:min(560px, 100%);
+      background:#fff;
+      border-radius:24px;
+      box-shadow:0 12px 40px rgba(0,0,0,.12);
+      padding:22px;
+      overflow:hidden;
+    }
+
+    h1{
+      margin:0 0 12px;
+      font-size:clamp(1.2rem, 3.8vw, 1.75rem);
+      line-height:1.22;
+      color:#111;
+    }
+
+    .media{
+      width:100%;
+      max-height:300px;
+      object-fit:contain;
+      border-radius:18px;
+      margin:10px 0 16px;
+      background:#fafafa;
+      display:block;
+    }
+
+    .row{
+      display:grid;
+      gap:12px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    button{
+      border:none;
+      border-radius:18px;
+      padding:16px 14px;
+      font-size:clamp(1rem, 3.6vw, 1.15rem);
+      font-weight:900;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(0,0,0,.08);
+      transition: transform .18s ease, opacity .18s ease;
+      min-height:58px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active{ transform: scale(.98); }
+
+    #yes{ background:#ffd6ea; }
+    #no{ background:#f1f1f1; transform:scale(1); }
+
+    /* NO fullscreen */
+    #no.fullscreen{
+      position:fixed;
+      inset:0;
+      width:100vw;
+      height:100svh;
+      border-radius:0;
+      font-size:clamp(1.2rem, 5vw, 2.2rem);
+      display:grid;
+      place-items:center;
+      z-index:50;
+      box-shadow:none;
+    }
+
+    /* Seite 2 Overlay */
+    .overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(255,255,255,.96);
+      backdrop-filter: blur(8px);
+      display:none;
+      place-items:center;
+      padding:
+        calc(16px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(16px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      z-index:100;
+    }
+
+    .modal{
+      width:min(560px, 100%);
+      background:#fff;
+      border-radius:26px;
+      box-shadow:0 18px 60px rgba(0,0,0,.15);
+      padding:22px;
+      text-align:center;
+    }
+
+    .modal h2{
+      margin:0 0 10px;
+      font-size:clamp(1.15rem, 3.8vw, 1.6rem);
+      line-height:1.22;
+      color:#111;
+    }
+
+    .small{
+      margin:0 0 14px;
+      opacity:.82;
+      color:#222;
+      font-size:clamp(.95rem, 3.3vw, 1.05rem);
+    }
+
+    .close{
+      background:#dff7ea;
+      width:100%;
+      margin-top:12px;
+    }
+
+    /* Handy: Buttons untereinander */
+    @media (max-width: 520px){
+      .row{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Seite 1 -->
+  <div class="card">
+    <h1>War gestern alles okay? Du sahst ziemlich traurig aus.</h1>
+
+    <!-- Bild 1 (Datei im gleichen Ordner wie index.html) -->
+    <img class="media" src="bild1.jpg" alt="Bild 1">
+
+    <div class="row">
+      <button id="yes">Ja, alles gut</button>
+      <button id="no">Nein, ich erzähle dir was war</button>
+    </div>
+  </div>
+
+  <!-- Seite 2 -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2>Okay verstehe, ich hab ein offenes Ohr für dich 👂</h2>
+      <p class="small">Erzähl’s mir in Ruhe. Ich hör dir zu.</p>
+
+      <!-- Bild 2 -->
+      <img class="media" src="bild2.jpg" alt="Bild 2">
+
+      <button class="close" id="close">Schließen</button>
+    </div>
+  </div>
+
+  <script>
+    const yesBtn = document.getElementById("yes");
+    const noBtn  = document.getElementById("no");
+    const overlay = document.getElementById("overlay");
+    const closeBtn = document.getElementById("close");
+
+    let clicks = 0;
+
+    // 3x JA: wird kleiner, beim 3. Klick verschwindet
+    const yesScales = [1, 0.65, 0.40];
+    // Parallel wächst NEIN
+    const noScales  = [1, 1.35, 1.8];
+
+    yesBtn.addEventListener("click", () => {
+      clicks++;
+
+      if (clicks <= 2){
+        yesBtn.style.transform = `scale(${yesScales[clicks]})`;
+        yesBtn.style.opacity = String(Math.max(0.4, yesScales[clicks]));
+        noBtn.style.transform  = `scale(${noScales[clicks]})`;
+        return;
+      }
+
+      // 3. Klick: JA weg, NEIN fullscreen
+      yesBtn.style.display = "none";
+      noBtn.classList.add("fullscreen");
+      noBtn.style.transform = "scale(1)";
+    });
+
+    // Klick auf NEIN -> Seite 2
+    noBtn.addEventListener("click", () => {
+      overlay.style.display = "grid";
+    });
+
+    closeBtn.addEventListener("click", () => {
+      overlay.style.display = "none";
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.style.display = "none";
+    });
+  </script>
+</body>
+</html>
+
+
